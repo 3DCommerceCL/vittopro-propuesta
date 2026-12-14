@@ -1,14 +1,10 @@
 (function () {
   var reducir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var escritorio = window.matchMedia('(min-width: 961px)');
-
-  /* Header: se compacta al bajar */
   var header = document.getElementById('header');
   var wsp = document.querySelector('.wsp');
   function alScroll() { header.classList.toggle('compacto', window.scrollY > 40); wsp.classList.toggle('visible', window.scrollY > 420); }
   alScroll(); window.addEventListener('scroll', alScroll, { passive: true });
-
-  /* Menú móvil */
   var hamb = document.getElementById('hamburguesa');
   function cerrarMovil() {
     header.classList.remove('menu-abierto'); hamb.setAttribute('aria-expanded', 'false');
@@ -22,8 +18,6 @@
     document.body.style.overflow = abrir ? 'hidden' : '';
   });
   document.querySelectorAll('#menu-panel a').forEach(function (a) { a.addEventListener('click', cerrarMovil); });
-
-  /* Desplegables: hover en escritorio, clic en táctil y móvil, Esc cierra */
   var items = document.querySelectorAll('.menu > li');
   function cerrarTodos(salvo) {
     items.forEach(function (li) {
@@ -47,8 +41,6 @@
     if (header.classList.contains('menu-abierto')) { cerrarMovil(); hamb.focus(); }
   });
   document.addEventListener('click', function (e) { if (!e.target.closest('.menu')) cerrarTodos(); });
-
-  /* Carrusel (solo portada) */
   var hero = document.querySelector('.hero[aria-roledescription]');
   if (hero) (function () {
   var diapos = hero.querySelectorAll('.diapo');
@@ -72,7 +64,6 @@
       b.setAttribute('aria-current', String(i === actual));
       if (i === actual) { b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; }
     });
-    // precarga la siguiente para que el fundido no muestre un hueco
     var sig = diapos[(actual + 1) % diapos.length].querySelector('img'); if (sig.loading === 'lazy') sig.loading = 'eager';
     programar();
   }
@@ -101,14 +92,10 @@
   if (reducir) ponerPausa(true);
   ir(0);
   })();
-
-  /* Cinta de clientes: se duplica para que el giro no tenga corte */
   var cinta = document.getElementById('cinta');
   if (cinta) Array.prototype.slice.call(cinta.children).forEach(function (li) {
     var c = li.cloneNode(true); c.setAttribute('aria-hidden', 'true'); c.querySelector('img').alt = ''; cinta.appendChild(c);
   });
-
-  /* Aparición al hacer scroll + contadores */
   function contar(el) {
     var fin = +el.dataset.contar, t0 = null;
     function paso(t) { if (!t0) t0 = t; var p = Math.min((t - t0) / 1400, 1); el.textContent = Math.round(fin * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(paso); }
@@ -118,8 +105,6 @@
     Array.prototype.forEach.call(g.children, function (h, i) { h.style.setProperty('--i', i); });
   });
   if ('IntersectionObserver' in window && !reducir) {
-    /* Se muestra al entrar a la pantalla y se esconde al salir: así vuelve a aparecer al subir.
-       Lo que quedó arriba de la pantalla se esconde hacia arriba, para que al volver baje a su lugar. */
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) {
         var el = e.target, raiz = e.rootBounds ? e.rootBounds.height : innerHeight;
@@ -136,8 +121,6 @@
   } else {
     document.querySelectorAll('.aparece').forEach(function (el) { el.classList.add('visible'); });
   }
-
-  /* Filtro de productos */
   var filtros = document.querySelectorAll('.filtros button');
   filtros.forEach(function (b) {
     b.addEventListener('click', function () {
@@ -148,8 +131,6 @@
       });
     });
   });
-
-  /* Formularios de cotización: arman el mensaje y abren WhatsApp (o el correo) */
   document.querySelectorAll('form[data-cotizar]').forEach(function (f) {
     function mensaje() {
       var lineas = ['Hola VittoPro, quiero cotizar.', 'Nombre: ' + f.nombre.value.trim()];
@@ -176,13 +157,9 @@
       location.href = 'mailto:contacto@vittopro.cl?subject=' + encodeURIComponent(asunto) + '&body=' + encodeURIComponent(mensaje().join('\n'));
     });
   });
-
-  /* Llega con ?producto= desde una nota o una categoría: lo deja escrito en el detalle */
   var pedido = new URLSearchParams(location.search).get('producto');
   var fp = document.querySelector('form[data-cotizar]');
   if (pedido && fp && fp.detalle && !fp.detalle.value) fp.detalle.value = 'Me interesa: ' + pedido.slice(0, 120);
-
-  /* Galería ampliable */
   var visor = document.getElementById('visor');
   if (visor && visor.showModal) {
     var fotos = Array.prototype.slice.call(document.querySelectorAll('[data-ampliar]')), iv = 0;
@@ -198,8 +175,6 @@
     visor.addEventListener('click', function (e) { if (e.target === visor) visor.close(); });
     visor.addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft') mostrar(iv - 1); if (e.key === 'ArrowRight') mostrar(iv + 1); });
   }
-
-  /* Copiar el enlace de una nota */
   document.querySelectorAll('[data-copiar]').forEach(function (b) {
     b.addEventListener('click', function () {
       var url = b.dataset.copiar || location.href, txt = b.textContent;
@@ -208,6 +183,51 @@
       else prompt('Copia el enlace:', url);
     });
   });
-
+  (function () {
+    var sub = document.getElementById('sub-novedades');
+    var grilla = document.querySelector('#novedades .novedades');
+    var script = document.querySelector('script[src*="js/vittopro.js"]');
+    if (!script || document.querySelector('link[rel="https://api.w.org/"]') || (!sub && !grilla) || !window.fetch) return;
+    var base = script.src.replace(/js\/vittopro\.js.*$/, '');
+    var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    function texto(html) { return new DOMParser().parseFromString(html || '', 'text/html').body.textContent.trim(); }
+    function palabras(t, n) { var p = t.split(/\s+/); return p.length > n ? p.slice(0, n).join(' ') + '…' : t; }
+    function el(tag, clase, txt) { var e = document.createElement(tag); if (clase) e.className = clase; if (txt != null) e.textContent = txt; return e; }
+    fetch(base + 'wp-json/wp/v2/posts?per_page=4&_embed=wp:featuredmedia', { credentials: 'omit' })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(function (notas) {
+        if (!Array.isArray(notas) || !notas.length) return;
+        notas = notas.map(function (n) {
+          var f = new Date(n.date), mes = MESES[f.getMonth()];
+          var media = n._embedded && n._embedded['wp:featuredmedia'] && n._embedded['wp:featuredmedia'][0];
+          var tam = media && media.media_details && media.media_details.sizes || {};
+          var img = (tam['vp-tarjeta'] || tam.medium_large || tam.large || {}).source_url || (media && media.source_url);
+          return { link: n.link, titulo: texto(n.title.rendered), fecha: n.date.slice(0, 10),
+            corta: f.getDate() + ' ' + mes.slice(0, 3) + ' ' + f.getFullYear(),
+            mes: mes.charAt(0).toUpperCase() + mes.slice(1) + ' ' + f.getFullYear(),
+            resumen: palabras(texto(n.excerpt.rendered), 16), img: img, alt: media ? media.alt_text || '' : '' };
+        });
+        if (sub) {
+          sub.querySelectorAll('a:not(:last-child)').forEach(function (a) { a.remove(); });
+          notas.forEach(function (n) {
+            var a = el('a'); a.href = n.link; a.textContent = n.titulo; a.appendChild(el('small', null, n.mes));
+            sub.insertBefore(a, sub.lastElementChild);
+          });
+        }
+        if (grilla) {
+          grilla.textContent = '';
+          notas.forEach(function (n, i) {
+            var a = el('a', 'nota aparece visible'); a.href = n.link;
+            if (i) a.dataset.retraso = i;
+            var fig = el('figure');
+            if (n.img) { var im = el('img'); im.src = n.img; im.alt = n.alt; im.loading = 'lazy'; im.width = 811; im.height = 507; fig.appendChild(im); }
+            var d = el('div'), t = el('time', null, n.corta); t.setAttribute('datetime', n.fecha);
+            d.appendChild(t); d.appendChild(el('h3', null, n.titulo)); d.appendChild(el('p', null, n.resumen)); d.appendChild(el('span', 'mas', 'Leer más →'));
+            a.appendChild(fig); a.appendChild(d); grilla.appendChild(a);
+          });
+        }
+      })
+      .catch(function () {  });
+  })();
   document.getElementById('anio').textContent = new Date().getFullYear();
 })();
