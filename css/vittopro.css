@@ -688,3 +688,4 @@ figure.foto-redonda img{width:100%}
   .faq summary{padding:16px 16px;font-size:.94rem}
   .faq details p{padding:0 16px 18px}
 }
+@media (max-width:760px){.diapo picture{overflow:hidden}}
