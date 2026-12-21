@@ -229,5 +229,69 @@
       })
       .catch(function () {  });
   })();
+  (function () {
+    var v = document.querySelector('.vitrina-3d');
+    if (!v) return;
+    var mv = v.querySelector('model-viewer');
+    var pie = v.querySelector('.vitrina-pie');
+    var botones = [].slice.call(v.querySelectorAll('.vitrina-botones button'));
+    var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var cargada = false, actual = 0, tocado = false, manual = false, visible = false, reloj = null, respaldo = null;
+    var t0 = Date.now();
+    if (!quieto) setInterval(function () {
+      if (manual || !visible || document.hidden || !mv.loaded || mv.classList.contains('cambiando')) return;
+      var o = botones[actual].getAttribute('data-orbita').split(' ');
+      mv.cameraOrbit = (parseFloat(o[0]) + 30 * Math.sin((Date.now() - t0) / 1600)).toFixed(1) + 'deg ' + o[1] + ' ' + o[2];
+    }, 50);
+    function cargar() {
+      if (cargada) return;
+      cargada = true;
+      var s = document.createElement('script');
+      s.type = 'module';
+      s.src = v.getAttribute('data-lib');
+      document.head.appendChild(s);
+    }
+    function mostrar() { mv.classList.remove('cambiando'); clearTimeout(respaldo); }
+    function elegir(i) {
+      if (i === actual) return;
+      actual = i;
+      var b = botones[i];
+      botones.forEach(function (x, k) { x.setAttribute('aria-selected', k === i ? 'true' : 'false'); });
+      pie.querySelector('strong').textContent = b.getAttribute('data-nombre');
+      pie.querySelector('span').textContent = b.getAttribute('data-detalle');
+      mv.classList.add('cambiando');
+      setTimeout(function () {
+        var p = mv.querySelector('img[slot="poster"]');
+        if (p) { p.src = b.getAttribute('data-poster'); p.alt = b.getAttribute('data-alt'); }
+        mv.setAttribute('alt', b.getAttribute('data-alt'));
+        mv.setAttribute('camera-orbit', b.getAttribute('data-orbita'));
+        mv.setAttribute('src', b.getAttribute('data-src'));
+        respaldo = setTimeout(mostrar, 2500);  // si el modelo tarda o no carga, igual vuelve a verse el visor
+      }, 320);
+    }
+    mv.addEventListener('load', function () { if (mv.jumpCameraToGoal) mv.jumpCameraToGoal(); mostrar(); });
+    function parar() { tocado = true; if (reloj) { clearInterval(reloj); reloj = null; } }
+    if (!quieto) reloj = setInterval(function () {
+      if (!tocado && visible && !document.hidden) elegir((actual + 1) % botones.length);
+    }, 7000);
+    botones.forEach(function (b, i) {
+      b.addEventListener('click', function () { parar(); cargar(); elegir(i); });
+      b.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (!d) return;
+        e.preventDefault();
+        var k = (i + d + botones.length) % botones.length;
+        botones[k].focus(); botones[k].click();
+      });
+    });
+    function aMano() { manual = true; parar(); }
+    mv.addEventListener('pointerdown', aMano);
+    mv.addEventListener('wheel', aMano, { passive: true });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) {
+        es.forEach(function (e) { visible = e.isIntersecting; if (visible) cargar(); });
+      }, { rootMargin: '250px 0px' }).observe(v);
+    } else { visible = true; cargar(); }
+  })();
   document.getElementById('anio').textContent = new Date().getFullYear();
 })();
