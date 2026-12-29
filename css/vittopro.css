@@ -723,3 +723,6 @@ figure.foto-redonda img{width:100%}
   .vitrina-botones{gap:8px}
   .vitrina-botones button{font-size:.72rem;padding:8px 4px 10px}
 }
+.galeria.trabajos{grid-auto-rows:auto}
+.galeria.trabajos a:nth-child(1){grid-column:auto;grid-row:auto}
+.galeria.trabajos img{aspect-ratio:4/5;height:auto}
